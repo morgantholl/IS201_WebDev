@@ -1,0 +1,474 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Practice camera exposure settings in a short interactive photography game.">
+    <title>Exposure Lab: Photo Mission</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --night: #111923;
+            --panel: #1b2734;
+            --panel-light: #233241;
+            --ink: #f1f3ed;
+            --muted: #b6c2c8;
+            --line: #394959;
+            --gold: #f3c46b;
+            --mint: #82d6bd;
+            --red: #f28c7d;
+            --blue: #8cc8ed;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(ellipse at top right, #223543 0, var(--night) 55%);
+            color: var(--ink);
+            font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        a { color: var(--mint); text-underline-offset: 0.2em; }
+        a:hover, a:focus-visible { color: white; }
+        button, select { font: inherit; }
+        button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+        .wrap { width: min(1060px, 100%); margin: 0 auto; padding: 1.25rem; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.5rem 0 1.5rem; }
+        .topbar nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+        .brand { color: var(--ink); font-size: 0.86rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+        .hero { padding: clamp(1.4rem, 5vw, 3rem) 0 1.5rem; }
+        .kicker { color: var(--gold); font-size: 0.76rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+        h1, h2, h3, p { margin-top: 0; }
+        h1 { max-width: 700px; margin-bottom: 0.6rem; font-size: clamp(2.3rem, 7vw, 4.4rem); line-height: 1.02; letter-spacing: -0.055em; }
+        .hero p { max-width: 660px; color: var(--muted); font-size: 1.08rem; }
+        .layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(250px, 0.8fr); gap: 1rem; align-items: start; }
+        .card { border: 1px solid var(--line); border-radius: 1rem; background: rgb(27 39 52 / 94%); box-shadow: 0 16px 40px rgb(0 0 0 / 16%); }
+        .mission { padding: clamp(1.2rem, 4vw, 2rem); }
+        .mission-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+        .round-label { margin-bottom: 0.35rem; color: var(--gold); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+        h2 { margin-bottom: 0.55rem; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; }
+        .scene { margin-bottom: 1.25rem; color: var(--muted); }
+        .goal { padding: 0.8rem 1rem; border-left: 3px solid var(--gold); border-radius: 0 0.6rem 0.6rem 0; background: #293442; }
+        .goal strong { color: var(--gold); }
+        .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 1.4rem 0; }
+        .control { padding: 0.85rem; border: 1px solid var(--line); border-radius: 0.75rem; background: #16212c; }
+        .control label { display: block; margin-bottom: 0.45rem; font-size: 0.85rem; font-weight: 800; }
+        .control small { display: block; min-height: 2.6em; margin-top: 0.4rem; color: var(--muted); font-size: 0.76rem; }
+        select { width: 100%; min-height: 2.8rem; padding: 0.45rem 0.5rem; border: 1px solid #627487; border-radius: 0.45rem; background: #101922; color: var(--ink); }
+        .meter-box { padding: 1rem; border: 1px solid var(--line); border-radius: 0.75rem; background: #141f29; }
+        .meter-head { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.7rem; font-size: 0.82rem; }
+        .meter-head strong { color: var(--mint); }
+        .meter { position: relative; height: 1.2rem; border: 1px solid #657586; border-radius: 99px; background: linear-gradient(90deg, #bb6d62 0%, #d59b67 28%, #708d79 43%, #82d6bd 50%, #708d79 57%, #d59b67 72%, #bb6d62 100%); }
+        .target-mark { position: absolute; top: -0.22rem; bottom: -0.22rem; left: 50%; width: 2px; background: white; box-shadow: 0 0 0 1px #111923; }
+        .needle { position: absolute; top: -0.45rem; left: 50%; width: 0.75rem; height: 2rem; border: 2px solid white; border-radius: 0.3rem; background: var(--gold); transform: translateX(-50%); transition: left 180ms ease; }
+        .meter-scale { display: flex; justify-content: space-between; margin-top: 0.4rem; color: var(--muted); font-size: 0.7rem; }
+        .meter-caption { margin: 0.7rem 0 0; color: var(--muted); font-size: 0.8rem; }
+        .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1rem; }
+        .button { min-height: 2.9rem; padding: 0.65rem 1rem; border: 1px solid var(--line); border-radius: 0.55rem; background: var(--panel-light); color: var(--ink); cursor: pointer; font-weight: 800; }
+        .button.primary { border-color: var(--gold); background: var(--gold); color: #17202a; }
+        .button:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+        .button:disabled { cursor: not-allowed; opacity: 0.55; }
+        .feedback { margin-top: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 0.75rem; background: #141f29; }
+        .feedback[hidden] { display: none; }
+        .feedback h3 { margin-bottom: 0.4rem; color: var(--mint); font-size: 1rem; }
+        .feedback p { margin-bottom: 0.45rem; }
+        .feedback p:last-child { margin-bottom: 0; color: var(--muted); }
+        .sidebar { display: grid; gap: 1rem; }
+        .side-card { padding: 1.2rem; }
+        .score-number { margin: 0.1rem 0 0.45rem; color: var(--gold); font-size: 2.7rem; font-weight: 850; letter-spacing: -0.05em; line-height: 1; }
+        .score-caption, .rules { color: var(--muted); font-size: 0.9rem; }
+        .rules { padding-left: 1.15rem; margin-bottom: 0; }
+        .rules li { margin-bottom: 0.55rem; }
+        .footer { padding: 1.25rem 0 2rem; color: var(--muted); font-size: 0.82rem; }
+        @media (max-width: 760px) {
+            .wrap { padding: 0.8rem; }
+            .topbar { align-items: flex-start; flex-direction: column; }
+            .layout { grid-template-columns: 1fr; }
+            .controls { grid-template-columns: 1fr; }
+            .control small { min-height: 0; }
+            .sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 480px) { .sidebar { grid-template-columns: 1fr; } }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
+        .secret-arcade { margin-top: 2rem; }
+        .secret-arcade summary { width: fit-content; color: #b6c2c8; cursor: pointer; font-size: 0.84rem; }
+        .secret-arcade summary:hover, .secret-arcade summary:focus-visible { color: var(--gold); }
+        .snake-panel { max-width: 520px; margin-top: 0.9rem; padding: 1rem; border: 1px solid var(--line); border-radius: 0.9rem; background: var(--panel); }
+        .snake-panel h2 { margin-bottom: 0.35rem; font-size: 1.25rem; }
+        .snake-help, .snake-status { color: var(--muted); font-size: 0.88rem; }
+        .snake-board { display: block; width: min(100%, 320px); height: auto; margin: 0.8rem auto; border: 1px solid #546575; border-radius: 0.45rem; background: #101922; }
+        .snake-controls { display: grid; grid-template-columns: repeat(3, 3rem); justify-content: center; gap: 0.35rem; margin: 0.6rem auto; }
+        .snake-controls button { min-height: 2.8rem; padding: 0.3rem; }
+        .snake-controls button:nth-child(1) { grid-column: 2; }
+        .snake-controls button:nth-child(2) { grid-column: 1; grid-row: 2; }
+        .snake-controls button:nth-child(3) { grid-column: 2; grid-row: 2; }
+        .snake-controls button:nth-child(4) { grid-column: 3; grid-row: 2; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div class="topbar">
+                <span class="brand">Field Notes · Photography Practice</span>
+                <nav aria-label="Main navigation">
+                    <a href="index.html">Résumé home</a>
+                    <a href="fromscratch.html">Photography page</a>
+                </nav>
+            </div>
+            <div class="hero">
+                <p class="kicker">A camera settings challenge</p>
+                <h1>Exposure Lab: Photo Mission</h1>
+                <p>Read the scene, set aperture, shutter speed, and ISO, then see how your choices affect exposure and the photograph.</p>
+            </div>
+        </header>
+
+        <main class="layout">
+            <section class="card mission" aria-labelledby="scenario-title">
+                <div class="mission-top">
+                    <div>
+                        <p class="round-label" id="round-label">Mission 1 of 4</p>
+                        <h2 id="scenario-title" tabindex="-1">Portrait in soft light</h2>
+                    </div>
+                </div>
+                <p class="scene" id="scenario-description"></p>
+                <p class="goal"><strong>Photo mission:</strong> <span id="scenario-goal"></span></p>
+
+                <div class="controls" aria-label="Camera exposure controls">
+                    <div class="control">
+                        <label for="aperture">Aperture (f-number)</label>
+                        <select id="aperture" name="aperture">
+                            <option value="1.4">f/1.4</option><option value="2">f/2</option><option value="2.8">f/2.8</option><option value="4" selected>f/4</option><option value="5.6">f/5.6</option><option value="8">f/8</option><option value="11">f/11</option><option value="16">f/16</option>
+                        </select>
+                        <small>Lower f-number = wider opening and blurrier background.</small>
+                    </div>
+                    <div class="control">
+                        <label for="shutter">Shutter speed</label>
+                        <select id="shutter" name="shutter">
+                            <option value="0.001">1/1000 sec</option><option value="0.002">1/500 sec</option><option value="0.004">1/250 sec</option><option value="0.008">1/125 sec</option><option value="0.016">1/60 sec</option><option value="0.033">1/30 sec</option><option value="0.067">1/15 sec</option><option value="0.125">1/8 sec</option><option value="0.25">1/4 sec</option><option value="0.5">1/2 sec</option><option value="1">1 sec</option>
+                        </select>
+                        <small>Faster speeds freeze motion; slower speeds show movement.</small>
+                    </div>
+                    <div class="control">
+                        <label for="iso">ISO sensitivity</label>
+                        <select id="iso" name="iso">
+                            <option value="100">ISO 100</option><option value="200">ISO 200</option><option value="400" selected>ISO 400</option><option value="800">ISO 800</option><option value="1600">ISO 1600</option><option value="3200">ISO 3200</option>
+                        </select>
+                        <small>Higher ISO brightens the image but can add visible noise.</small>
+                    </div>
+                </div>
+
+                <div class="meter-box" aria-label="Live exposure meter">
+                    <div class="meter-head"><span>Exposure meter</span><strong id="meter-reading">Calculating…</strong></div>
+                    <div class="meter" role="meter" aria-label="Exposure relative to the target" aria-valuemin="-4" aria-valuemax="4" aria-valuenow="0" id="meter">
+                        <span class="target-mark" aria-hidden="true"></span>
+                        <span class="needle" id="needle" aria-hidden="true"></span>
+                    </div>
+                    <div class="meter-scale" aria-hidden="true"><span>Too dark</span><span>Target</span><span>Too bright</span></div>
+                    <p class="meter-caption">The marker compares your estimated exposure with this scene’s target. It updates as you change settings.</p>
+                </div>
+
+                <div class="actions">
+                    <button class="button primary" id="submit-button" type="button">Submit photo settings</button>
+                    <button class="button" id="next-button" type="button" disabled>Next mission</button>
+                </div>
+                <div class="feedback" id="feedback" role="status" aria-live="polite" hidden>
+                    <h3 id="feedback-title"></h3>
+                    <p id="feedback-score"></p>
+                    <p id="feedback-explanation"></p>
+                </div>
+            </section>
+
+            <aside class="sidebar" aria-label="Game score and rules">
+                <section class="card side-card" aria-labelledby="score-title">
+                    <p class="kicker" id="score-title">Your score</p>
+                    <p class="score-number"><span id="score">0</span><span aria-hidden="true">/400</span></p>
+                    <p class="score-caption" id="score-caption">Submit each mission to earn up to 100 points.</p>
+                </section>
+                <section class="card side-card" aria-labelledby="rules-title">
+                    <p class="kicker" id="rules-title">How to play</p>
+                    <ol class="rules">
+                        <li>Read the scene and its photo goal.</li>
+                        <li>Choose aperture, shutter speed, and ISO. Watch the live meter.</li>
+                        <li>Submit for exposure and mission-goal feedback.</li>
+                        <li>Earn up to 60 points for exposure and 40 for the creative goal.</li>
+                    </ol>
+                    <p class="score-caption">Use Tab and arrow keys to operate the controls. You can change your settings until you submit.</p>
+                </section>
+                <button class="button" id="restart-button" type="button">Restart game</button>
+            </aside>
+        </main>
+        <details class="secret-arcade">
+            <summary>Found something in the darkroom?</summary>
+            <section class="snake-panel" aria-labelledby="snake-title">
+                <h2 id="snake-title">Snake Snack</h2>
+                <p class="snake-help">Guide the snake to the fruit. Use arrow keys or W A S D, or the direction buttons. Don’t hit the wall or your own tail.</p>
+                <p class="snake-status" id="snake-status" aria-live="polite">Press Start to play.</p>
+                <canvas class="snake-board" id="snake-board" width="320" height="320" role="img" aria-label="Snake game board"></canvas>
+                <p class="snake-status">Fruit eaten: <strong id="snake-score">0</strong></p>
+                <div class="snake-controls" aria-label="Touch direction controls">
+                    <button class="button" type="button" data-direction="up" aria-label="Move up">↑</button>
+                    <button class="button" type="button" data-direction="left" aria-label="Move left">←</button>
+                    <button class="button" type="button" data-direction="down" aria-label="Move down">↓</button>
+                    <button class="button" type="button" data-direction="right" aria-label="Move right">→</button>
+                </div>
+                <button class="button primary" id="snake-start" type="button">Start Snake</button>
+            </section>
+        </details>
+        <footer class="footer">Exposure Lab is a simplified learning game. Real exposure depends on available light and camera metering.</footer>
+    </div>
+
+    <script>
+        (() => {
+            const missions = [
+                {
+                    title: "Portrait in soft light",
+                    description: "A person is standing in open shade on a calm afternoon. The background is busy, and the subject is holding still.",
+                    goal: "Create a soft, blurry background while keeping the face properly exposed.",
+                    targetStops: 0,
+                    meetsGoal: ({ aperture }) => aperture <= 2.8,
+                    nearGoal: ({ aperture }) => aperture <= 4,
+                    lesson: "A wide aperture (a smaller f-number) creates a shallower depth of field, which softens a busy background. Keep the exposure meter near its target so the face is not too dark or bright."
+                },
+                {
+                    title: "Freeze the soccer sprint",
+                    description: "A player is sprinting toward the ball in bright afternoon light. You want a crisp moment with little motion blur.",
+                    goal: "Freeze the player’s movement with a fast shutter speed.",
+                    targetStops: 1,
+                    meetsGoal: ({ shutter }) => shutter <= 0.002,
+                    nearGoal: ({ shutter }) => shutter <= 0.004,
+                    lesson: "A fast shutter speed, such as 1/500 sec or faster, reduces motion blur. It lets in less light, so a wider aperture or higher ISO can help keep the exposure bright enough."
+                },
+                {
+                    title: "City lights after dark",
+                    description: "A quiet city street is lit by signs and lamps. There is little movement, and you can rest the camera on a stable surface.",
+                    goal: "Keep ISO low to limit noise and use a longer shutter for the dim scene.",
+                    targetStops: -2,
+                    meetsGoal: ({ shutter, iso }) => shutter >= 0.125 && iso <= 400,
+                    nearGoal: ({ shutter, iso }) => shutter >= 0.067 && iso <= 800,
+                    lesson: "A longer shutter gathers more light, and a stable camera helps prevent camera shake. Keeping ISO lower usually reduces visible noise; raising ISO is useful when you cannot use a longer shutter."
+                },
+                {
+                    title: "Mountain landscape",
+                    description: "A mountain range sits in clear daylight. You want the foreground rocks and distant peaks to appear sharp together.",
+                    goal: "Use a narrower aperture for greater depth of field while keeping exposure on target.",
+                    targetStops: 2,
+                    meetsGoal: ({ aperture }) => aperture >= 8,
+                    nearGoal: ({ aperture }) => aperture >= 5.6,
+                    lesson: "A narrower aperture (a larger f-number) increases depth of field, keeping more of the scene in focus. Because it reduces incoming light, balance it with shutter speed or ISO."
+                }
+            ];
+            const apertureEl = document.getElementById("aperture");
+            const shutterEl = document.getElementById("shutter");
+            const isoEl = document.getElementById("iso");
+            const meter = document.getElementById("meter");
+            const needle = document.getElementById("needle");
+            const meterReading = document.getElementById("meter-reading");
+            const submitButton = document.getElementById("submit-button");
+            const nextButton = document.getElementById("next-button");
+            const feedback = document.getElementById("feedback");
+            let missionIndex = 0;
+            let score = 0;
+            let submitted = false;
+
+            function currentSettings() {
+                return {
+                    aperture: Number(apertureEl.value),
+                    shutter: Number(shutterEl.value),
+                    iso: Number(isoEl.value)
+                };
+            }
+
+            function exposureStops(settings, mission) {
+                const relativeExposure = Math.pow(4 / settings.aperture, 2) * (settings.shutter / 0.008) * (settings.iso / 100);
+                return Math.log2(relativeExposure) - mission.targetStops;
+            }
+
+            function formatStops(stops) {
+                if (Math.abs(stops) < 0.05) return "On target";
+                const direction = stops < 0 ? "under" : "over";
+                const amount = Math.abs(stops);
+                return `${amount.toFixed(amount % 1 === 0 ? 0 : 1)} stop${amount >= 1.05 ? "s" : ""} ${direction}`;
+            }
+
+            function updateMeter() {
+                const difference = exposureStops(currentSettings(), missions[missionIndex]);
+                const clamped = Math.max(-4, Math.min(4, difference));
+                const position = 50 + (clamped / 8) * 100;
+                needle.style.left = `${position}%`;
+                meter.setAttribute("aria-valuenow", clamped.toFixed(1));
+                meterReading.textContent = formatStops(difference);
+                meterReading.style.color = Math.abs(difference) <= 0.5 ? "var(--mint)" : "var(--gold)";
+            }
+
+            function loadMission() {
+                const mission = missions[missionIndex];
+                document.getElementById("round-label").textContent = `Mission ${missionIndex + 1} of ${missions.length}`;
+                document.getElementById("scenario-title").textContent = mission.title;
+                document.getElementById("scenario-description").textContent = mission.description;
+                document.getElementById("scenario-goal").textContent = mission.goal;
+                feedback.hidden = true;
+                submitted = false;
+                submitButton.disabled = false;
+                nextButton.disabled = true;
+                nextButton.textContent = missionIndex === missions.length - 1 ? "Play again" : "Next mission";
+                updateMeter();
+            }
+
+            function submitMission() {
+                if (submitted) return;
+                const mission = missions[missionIndex];
+                const settings = currentSettings();
+                const difference = Math.abs(exposureStops(settings, mission));
+                const exposurePoints = Math.max(0, Math.round(60 - difference * 20));
+                const goalPoints = mission.meetsGoal(settings) ? 40 : mission.nearGoal(settings) ? 20 : 0;
+                const earned = exposurePoints + goalPoints;
+                score += earned;
+                submitted = true;
+                submitButton.disabled = true;
+                nextButton.disabled = false;
+                document.getElementById("score").textContent = score;
+                document.getElementById("score-caption").textContent = `Mission ${missionIndex + 1}: ${earned} points earned.`;
+                document.getElementById("feedback-title").textContent = earned >= 80 ? "Strong shot!" : earned >= 50 ? "Good attempt—review the settings." : "Keep experimenting with the triangle.";
+                document.getElementById("feedback-score").textContent = `Exposure: ${exposurePoints}/60 · Photo goal: ${goalPoints}/40 · Total: ${earned}/100. Your exposure was ${formatStops(exposureStops(settings, mission)).toLowerCase()}.`;
+                document.getElementById("feedback-explanation").textContent = mission.lesson;
+                feedback.hidden = false;
+            }
+
+            function nextMission() {
+                if (missionIndex >= missions.length - 1) {
+                    missionIndex = 0;
+                    score = 0;
+                    document.getElementById("score").textContent = "0";
+                    document.getElementById("score-caption").textContent = "Submit each mission to earn up to 100 points.";
+                    loadMission();
+                    document.getElementById("scenario-title").focus?.();
+                    return;
+                }
+                missionIndex += 1;
+                loadMission();
+                document.getElementById("scenario-title").focus?.();
+            }
+
+            [apertureEl, shutterEl, isoEl].forEach((control) => control.addEventListener("change", updateMeter));
+            submitButton.addEventListener("click", submitMission);
+            nextButton.addEventListener("click", nextMission);
+            document.getElementById("restart-button").addEventListener("click", () => {
+                missionIndex = 0;
+                score = 0;
+                document.getElementById("score").textContent = "0";
+                document.getElementById("score-caption").textContent = "Submit each mission to earn up to 100 points.";
+                loadMission();
+            });
+            loadMission();
+        })();
+    </script>
+    <script>
+        (() => {
+            const canvas = document.getElementById("snake-board");
+            const ctx = canvas.getContext("2d");
+            const details = document.querySelector(".secret-arcade");
+            const status = document.getElementById("snake-status");
+            const scoreEl = document.getElementById("snake-score");
+            const startButton = document.getElementById("snake-start");
+            const tile = 16;
+            const cells = canvas.width / tile;
+            let snake = [];
+            let fruit = { x: 10, y: 10 };
+            let direction = { x: 1, y: 0 };
+            let queued = { x: 1, y: 0 };
+            let score = 0;
+            let timer = null;
+            let running = false;
+
+            function draw() {
+                ctx.fillStyle = "#101922";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.strokeStyle = "rgba(140, 200, 237, 0.08)";
+                for (let p = tile; p < canvas.width; p += tile) {
+                    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, canvas.height); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(canvas.width, p); ctx.stroke();
+                }
+                ctx.fillStyle = "#f3c46b";
+                ctx.beginPath(); ctx.arc(fruit.x * tile + tile / 2, fruit.y * tile + tile / 2, tile * 0.38, 0, Math.PI * 2); ctx.fill();
+                snake.forEach((part, index) => {
+                    ctx.fillStyle = index === 0 ? "#82d6bd" : "#4ba992";
+                    ctx.fillRect(part.x * tile + 1, part.y * tile + 1, tile - 2, tile - 2);
+                });
+            }
+
+            function placeFruit() {
+                do { fruit = { x: Math.floor(Math.random() * cells), y: Math.floor(Math.random() * cells) }; }
+                while (snake.some((part) => part.x === fruit.x && part.y === fruit.y));
+            }
+
+            function stop(message) {
+                clearInterval(timer);
+                timer = null;
+                running = false;
+                status.textContent = message;
+                startButton.textContent = "Play again";
+            }
+
+            function tick() {
+                direction = queued;
+                const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+                const eating = head.x === fruit.x && head.y === fruit.y;
+                const body = eating ? snake : snake.slice(0, -1);
+                if (head.x < 0 || head.y < 0 || head.x >= cells || head.y >= cells || body.some((part) => part.x === head.x && part.y === head.y)) {
+                    stop(`Game over. You ate ${score} fruit${score === 1 ? "" : "s"}.`);
+                    return;
+                }
+                snake.unshift(head);
+                if (eating) {
+                    score += 1;
+                    scoreEl.textContent = score;
+                    if (snake.length === cells * cells) { stop("Amazing! You filled the whole board."); return; }
+                    placeFruit();
+                    status.textContent = "Fruit collected! Keep going.";
+                } else {
+                    snake.pop();
+                }
+                draw();
+            }
+
+            function start() {
+                clearInterval(timer);
+                snake = [{ x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];
+                direction = { x: 1, y: 0 };
+                queued = { x: 1, y: 0 };
+                score = 0;
+                scoreEl.textContent = "0";
+                placeFruit();
+                draw();
+                running = true;
+                status.textContent = "Game on! Collect the fruit.";
+                startButton.textContent = "Restart Snake";
+                timer = setInterval(tick, 125);
+            }
+
+            function steer(name) {
+                const directions = {
+                    up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
+                    left: { x: -1, y: 0 }, right: { x: 1, y: 0 }
+                };
+                const next = directions[name];
+                if (running && next && (next.x !== -direction.x || next.y !== -direction.y)) queued = next;
+            }
+
+            startButton.addEventListener("click", start);
+            document.querySelectorAll("[data-direction]").forEach((button) => button.addEventListener("click", () => steer(button.dataset.direction)));
+            document.addEventListener("keydown", (event) => {
+                if (!details.open || !running) return;
+                const keys = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right" };
+                const name = keys[event.key];
+                if (name) { event.preventDefault(); steer(name); }
+            });
+            details.addEventListener("toggle", () => {
+                if (!details.open && running) stop("Paused while hidden. Open the darkroom and press Start to continue.");
+            });
+            draw();
+        })();
+    </script>
+</body>
+</html>
+
+
